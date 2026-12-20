@@ -16,7 +16,7 @@ jobs:
       - name: Fetch and patch geeked
         run: |
           rm -rf geeked temp_geeked
-          git clone https://github.com temp_geeked
+          git clone https://github.com/xKiian/GeekedTest.git temp_geeked
           python3 -c "
           with open('temp_geeked/geeked/sign.py', 'r', encoding='utf-8') as f:
               code = f.read()
