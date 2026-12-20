@@ -1,23 +1,38 @@
-# 1. 克隆仓库到临时目录
-git clone https://github.com/xKiian/GeekedTest.git temp_geeked
+name: "Sync geeked to repo"
 
-# 2. 执行你原有的代码替换逻辑
-python3 -c "
-with open('temp_geeked/geeked/sign.py', 'r', encoding='utf-8') as f:
-    code = f.read()
-code = code.replace('import requests', 'from curl_cffi import requests')
-code = code.replace('from geeked.slide import SlideSolver', 'SlideSolver = None')
-code = code.replace('from geeked.gobang import GobangSolver', 'GobangSolver = None')
-code = code.replace('from geeked.icon import IconSolver', 'IconSolver = None')
-with open('temp_geeked/geeked/sign.py', 'w', encoding='utf-8') as f:
-    f.write(code)
-"
+on:
+  workflow_dispatch:
 
-# 3. 移动 geeked 文件夹到当前项目根目录并删除临时文件夹
-mv temp_geeked/geeked ./geeked
-rm -rf temp_geeked
+permissions:
+  contents: write
 
-# 4. 提交并推送到你自己的 GitHub 仓库
-git add geeked
-git commit -m "vendor: save modified geeked solver into repository"
-git push
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v5
+
+      - name: Fetch and patch geeked
+        run: |
+          rm -rf geeked temp_geeked
+          git clone https://github.com temp_geeked
+          python3 -c "
+          with open('temp_geeked/geeked/sign.py', 'r', encoding='utf-8') as f:
+              code = f.read()
+          code = code.replace('import requests', 'from curl_cffi import requests')
+          code = code.replace('from geeked.slide import SlideSolver', 'SlideSolver = None')
+          code = code.replace('from geeked.gobang import GobangSolver', 'GobangSolver = None')
+          code = code.replace('from geeked.icon import IconSolver', 'IconSolver = None')
+          with open('temp_geeked/geeked/sign.py', 'w', encoding='utf-8') as f:
+              f.write(code)
+          "
+          mv temp_geeked/geeked ./geeked
+          rm -rf temp_geeked
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@https://github.com"
+          git add geeked
+          git diff --staged --quiet || (git commit -m "chore: save/update modified geeked folder" && git push)
