@@ -1,62 +1,23 @@
-name: Fetch and Patch Geeked
+# 1. 克隆仓库到临时目录
+git clone https://github.com/xKiian/GeekedTest.git temp_geeked
 
-on:
-  # 支持在 GitHub 网页端手动点击运行
-  workflow_dispatch:
-  # 如果需要定时自动更新，可以取消下面两行的注释（例如每周一凌晨运行）
-  # schedule:
-  #   - cron: '0 0 * * 1'
+# 2. 执行你原有的代码替换逻辑
+python3 -c "
+with open('temp_geeked/geeked/sign.py', 'r', encoding='utf-8') as f:
+    code = f.read()
+code = code.replace('import requests', 'from curl_cffi import requests')
+code = code.replace('from geeked.slide import SlideSolver', 'SlideSolver = None')
+code = code.replace('from geeked.gobang import GobangSolver', 'GobangSolver = None')
+code = code.replace('from geeked.icon import IconSolver', 'IconSolver = None')
+with open('temp_geeked/geeked/sign.py', 'w', encoding='utf-8') as f:
+    f.write(code)
+"
 
-# 赋予工作流向当前仓库推送代码的权限
-permissions:
-  contents: write
+# 3. 移动 geeked 文件夹到当前项目根目录并删除临时文件夹
+mv temp_geeked/geeked ./geeked
+rm -rf temp_geeked
 
-jobs:
-  build-and-commit:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout current repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python 3.13
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.13'
-
-      - name: Clone and patch GeekedTest
-        run: |
-          # 1. 拉取最新仓库
-          git clone https://github.com/xKiian/GeekedTest.git temp_geeked
-
-          # 2. 执行字符串替换补丁
-          python3 - << 'EOF'
-          p = "temp_geeked/geeked/sign.py"
-          with open(p, "r", encoding="utf-8") as f:
-              code = f.read()
-
-          code = code.replace("from geeked.slide import SlideSolver", "SlideSolver = None")
-          code = code.replace("from geeked.gobang import GobangSolver", "GobangSolver = None")
-          code = code.replace("from geeked.icon import IconSolver", "IconSolver = None")
-
-          with open(p, "w", encoding="utf-8") as f:
-              f.write(code)
-          EOF
-
-          # 3. 覆盖当前仓库中的 geeked 目录并清理临时文件
-          rm -rf ./geeked
-          mv temp_geeked/geeked ./geeked
-          rm -rf temp_geeked
-
-      - name: Commit and push changes
-        run: |
-          git config --local user.email "github-actions[bot]@https://github.com"
-          git config --local user.name "github-actions[bot]"
-          git add geeked/
-          # 仅在文件有变化时才提交，避免空提交报错
-          if ! git diff --staged --quiet; then
-            git commit -m "chore: fetch and patch geeked module"
-            git push
-          else
-            echo "No changes to commit."
-          fi
+# 4. 提交并推送到你自己的 GitHub 仓库
+git add geeked
+git commit -m "vendor: save modified geeked solver into repository"
+git push
